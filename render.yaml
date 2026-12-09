@@ -1,0 +1,22 @@
+databases:
+  - name: mochi-house-db
+    databaseName: mochi_house
+    user: mochi_house_user
+    plan: free
+
+services:
+  - type: web
+    name: mochi-house-backend
+    runtime: go
+    plan: free
+    buildCommand: go build -tags netgo -ldflags '-s -w' -o app ./cmd/server
+    startCommand: ./app
+    envVars:
+      - key: GIN_MODE
+        value: release
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mochi-house-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true

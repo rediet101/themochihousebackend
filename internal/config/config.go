@@ -38,7 +38,7 @@ func Load() *Config {
 	cfg := &Config{
 		Port:                getEnv("PORT", "8080"),
 		GinMode:             getEnv("GIN_MODE", "debug"),
-		DatabaseURL:         getEnv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/mochi_house?sslmode=disable"),
+		DatabaseURL:         getFirstEnv([]string{"DATABASE_URL", "INTERNAL_DATABASE_URL", "POSTGRES_URL"}, "postgres://postgres:postgres@localhost:5432/mochi_house?sslmode=disable"),
 		JWTSecret:           getEnv("JWT_SECRET", "dev-mochi-house-secret"),
 		JWTExpiresHours:     expHours,
 		FrontendOrigin:      getEnv("FRONTEND_ORIGIN", "http://localhost:5173"),
@@ -55,8 +55,20 @@ func Load() *Config {
 	if cfg.JWTSecret == "dev-mochi-house-secret" {
 		log.Println("WARNING: using default JWT_SECRET; set JWT_SECRET in .env for production")
 	}
+	if os.Getenv("DATABASE_URL") == "" && os.Getenv("INTERNAL_DATABASE_URL") == "" && os.Getenv("POSTGRES_URL") == "" {
+		log.Println("WARNING: DATABASE_URL is not set; falling back to localhost PostgreSQL")
+	}
 
 	return cfg
+}
+
+func getFirstEnv(keys []string, fallback string) string {
+	for _, k := range keys {
+		if val := os.Getenv(k); val != "" {
+			return val
+		}
+	}
+	return fallback
 }
 
 func getEnv(key, fallback string) string {
